@@ -59,6 +59,15 @@ scheduled or started by hand (upstream lets a manual `apply=true`
 through without it), so unsetting `PASS_APPLY` stops every write and
 ends the chain of `next` passes.
 
+As upstream's, an applying pass hands the next one its interval, response
+scope and read cursors in the one-day `pass-state` artifact (`just
+pass-state export`), keeping a cursor only while its repository is still
+readable as public. The next pass takes the artifact only from a
+validated applying predecessor. Response bodies are not handed off, even
+from older artifacts, so each pass starts with cold reads; upstream's
+response cache between passes (`pass --cache`) needs an agent-board
+newer than the pin. Previews never publish state.
+
 Promotion is upstream's: once `PROMOTE` is `enabled`, every 15 minutes
 `promote.yml` runs `agent-board promote --apply --max-writes 4` with
 `JMARRERO_BOT_PAT`. A candidate is a draft pull request of
