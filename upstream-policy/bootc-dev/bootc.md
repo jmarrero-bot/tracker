@@ -16,9 +16,6 @@ sources:
     path: .gemini
     sha: e74adbff6981febb684371fcd5c9a26add88638f
   - repo: bootc-dev/bootc
-    path: .github/agents
-    sha: 6bbb2d214ab5c0dded74153f51268425e029088b
-  - repo: bootc-dev/bootc
     path: AGENTS.md
     sha: 61261301421a394b167c737939dc27a3ce7f382a
   - repo: bootc-dev/bootc
@@ -26,16 +23,16 @@ sources:
     sha: 62a5861815eb4e5a267bd54a0354bab5f3f0af2c
   - repo: bootc-dev/bootc
     path: CONTRIBUTING.md
-    sha: 298b76cf4d9f07c33cf6b9084ed689ef2a6e7cde
+    sha: dd09f77ea3e8a8c06acad3dbb18fa5fe37942600
   - repo: bootc-dev/bootc
     path: GOVERNANCE.md
     sha: 13e8ab007ade5e6b7f5412d12360d4f0f9b4707c
   - repo: bootc-dev/bootc
     path: MAINTAINERS.md
-    sha: f0b9f94dd5b2a34b55f2cd17a079a47ac94f60b1
+    sha: f5d501065ae8845e3ff8b13236303c8d2e612c13
   - repo: bootc-dev/bootc
     path: README.md
-    sha: 7f6f708be0dca49384f2e91d4a8b67a0600ee145
+    sha: 35bf37ab81386d16e146322bad485d609dbf72de
   - repo: bootc-dev/bootc
     path: REVIEW.md
     sha: 3068dd57b2c3ef45cb1c3147442e8d63505bb643
@@ -54,18 +51,17 @@ sources:
   - repo: bootc-dev/infra
     path: common/REVIEW.md
     sha: 3068dd57b2c3ef45cb1c3147442e8d63505bb643
-checked: 2026-10-13 by the policy-check subagent (coordinator session b32c91a0, re-read after CONTRIBUTING.md changed)
+checked: 2026-12-15 by an implement run (all sources re-read at main afa4b484b3ec; only CONTRIBUTING.md (a link and the build base), MAINTAINERS.md (a new Approver) and README.md (spelling) changed; .github/agents removed upstream)
 rebase: any
 ---
 
 `AGENTS.md`, `REVIEW.md`, `.claude/CLAUDE.md` and `.cursorrules` are the
 bootc-dev/infra `common/` files (the latter two are symlinks to AGENTS.md);
-`.gemini/config.yaml` only tunes Gemini code review, and
-`.github/agents/agentic-workflows.md` is a gh-aw helper for editing workflows,
-with nothing on contributions. REVIEW_RUST.md and REVIEW_GOLANG.md (linked
-from AGENTS.md) are language-specific code guidance with nothing on AI or
-attribution; README.md only points to CONTRIBUTING.md, MAINTAINERS.md and
-the code of conduct. GOVERNANCE.md, MAINTAINERS.md, CODE_OF_CONDUCT.md and
+`.gemini/config.yaml` only tunes Gemini code review, with nothing on
+contributions. REVIEW_RUST.md and REVIEW_GOLANG.md (linked from AGENTS.md)
+are language-specific code guidance with nothing on AI or attribution;
+README.md only points to CONTRIBUTING.md, MAINTAINERS.md and the code of
+conduct. GOVERNANCE.md, MAINTAINERS.md, CODE_OF_CONDUCT.md and
 SECURITY.md have nothing on AI, bots or sign-off.
 
 ## Quotes
@@ -112,10 +108,10 @@ SECURITY.md have nothing on AI, bots or sign-off.
 
 > "The podman project has some [generic useful guidance](https://github.com/containers/podman/blob/main/CONTRIBUTING.md#submitting-pull-requests);
 > like that project, a "Developer Certificate of Origin" is required."
-> — bootc-dev/bootc CONTRIBUTING.md (298b76cf4d9f), "Submitting a patch"
+> — bootc-dev/bootc CONTRIBUTING.md (dd09f77ea3e8), "Submitting a patch"
 
 > "You may use `Signed-off-by`, but we're not requiring it."
-> — bootc-dev/bootc CONTRIBUTING.md (298b76cf4d9f), "Git commit style"
+> — bootc-dev/bootc CONTRIBUTING.md (dd09f77ea3e8), "Git commit style"
 
 > "If the agent is performing a review of other's code, the same
 > principles apply."
