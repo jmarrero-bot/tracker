@@ -576,7 +576,7 @@ const REPOS: &[Repo] = &{
         // A new repository of the organization is no target until named.
         owned("jmarrero-forge/new-tool-x"),
         midstream("jmarrero-forge/composefs-rs"), midstream("jmarrero-forge/bootc"), midstream("jmarrero-forge/bcvk"),
-        midstream("jmarrero-forge/rpm-ostree"), midstream("jmarrero-forge/ostree"),
+        midstream("jmarrero-forge/rpm-ostree"), midstream("jmarrero-forge/ostree"), midstream("jmarrero-forge/chunkah"),
         midstream("jmarrero-forge/image-builder"), midstream("jmarrero-forge/osbuild"),
         midstream("jmarrero-forge/dracut-x"),
         // A fork without the topic is neither the organization's own nor a midstream.
@@ -584,7 +584,7 @@ const REPOS: &[Repo] = &{
         // Nor is the topic on a fork of another organization.
         Repo { name: "jmarrero-bot/bootc", fork: true, topics: &["bot-midstream"], origin: "" },
         upstream("bootc-dev/bootc"), upstream("composefs/composefs-rs"), upstream("ostreedev/ostree"),
-        upstream("coreos/rpm-ostree"),
+        upstream("coreos/rpm-ostree"), upstream("coreos/chunkah"),
         Repo { name: "bootc-dev/homebrew-bcvk", fork: true, topics: &[], origin: "" },
     ]
 };
@@ -1333,26 +1333,27 @@ fn the_bounds_admit_each_repository_by_name_or_metadata() {
     const OWNED: [bool; 6] = [true, false, true, false, true, true];
     const MIDSTREAM: [bool; 6] = [false, true, false, true, true, true];
     const NONE: [bool; 6] = [false; 6];
-    // Upstreams jmarrero maintains beside bootc-dev: fixes only, as
-    // upstream has composefs.
+    // Upstreams jmarrero maintains or helps maintain beside bootc-dev:
+    // fixes only, as upstream has composefs.
     const MAINTAINED: [bool; 6] = [false, false, true, false, false, false];
     for (repo, expected) in [
         ("jmarrero-forge/tracker", OWNED), ("jmarrero-forge/actions", OWNED),
         ("jmarrero-forge/agenthome", OWNED), ("jmarrero-forge/homegit", OWNED),
         ("jmarrero-forge/new-tool-x", NONE),
         ("jmarrero-forge/composefs-rs", MIDSTREAM), ("jmarrero-forge/bootc", MIDSTREAM), ("jmarrero-forge/bcvk", MIDSTREAM),
-        ("jmarrero-forge/rpm-ostree", MIDSTREAM), ("jmarrero-forge/ostree", MIDSTREAM),
+        ("jmarrero-forge/rpm-ostree", MIDSTREAM), ("jmarrero-forge/ostree", MIDSTREAM), ("jmarrero-forge/chunkah", MIDSTREAM),
         ("jmarrero-forge/image-builder", MIDSTREAM), ("jmarrero-forge/osbuild", MIDSTREAM),
         ("jmarrero-forge/dracut-x", [false, true, false, false, true, true]),
         ("jmarrero-forge/systemd", NONE), ("jmarrero-bot/bootc", NONE),
         ("bootc-dev/bootc", [false, false, true, false, true, false]),
         ("bootc-dev/homebrew-bcvk", [false, false, true, false, false, false]),
         ("composefs/composefs-rs", MAINTAINED), ("coreos/rpm-ostree", MAINTAINED), ("ostreedev/ostree", MAINTAINED),
+        ("coreos/chunkah", MAINTAINED),
     ] {
         let got = files.map(|file| admits(file, known(repo)));
         assert_eq!(got, expected, "{repo}: {files:?}");
     }
-    assert_eq!(REPOS.len(), 20, "every repository has a row above");
+    assert_eq!(REPOS.len(), 22, "every repository has a row above");
 }
 
 #[test]
