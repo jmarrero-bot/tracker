@@ -591,7 +591,8 @@ jobs:
           test('explicit bounded scope, default-off policy, serialized default-branch jobs and installer', () => {
             assert.deepEqual(config.targets, [
               ...['tests.yml', 'rust.yml', 'bootc.yaml'].map(workflow => ({repository: 'ostreedev/ostree', workflow})),
-              {repository: 'coreos/rpm-ostree', workflow: 'ci.yaml'}]);
+              {repository: 'coreos/rpm-ostree', workflow: 'ci.yaml'},
+              {repository: 'coreos/chunkah', workflow: 'ci.yml'}]);
             assert.equal(JSON.parse(fs.readFileSync('.github/ci-health/publication.json')).publish, false);
             assert.match(workflow, /cron: '43 6 \* \* \*'/);
             assert.match(workflow, /group: ci-health\n  cancel-in-progress: false/);

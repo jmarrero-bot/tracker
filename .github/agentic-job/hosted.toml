@@ -91,11 +91,22 @@ packages = ["python3-venv", "nftables", "just"]
 "jmarrero-forge/homegit" = ["cargo", "rustfmt", "rust-clippy"]
 # The midstream forks. composefs-rs builds with pkg-config and OpenSSL for
 # its HTTP fetch, as bcvk does; bootc also links libostree, glib and zstd.
+# chunkah links OpenSSL and zlib, as its Containerfile's builder does, and
+# takes shellcheck for its shell lint. Ubuntu's just (1.45) cannot parse
+# its Justfile, so a run calls what the recipes do (cargo test, clippy
+# -D warnings, fmt --check, shellcheck) directly; `just checkall`'s
+# markdownlint and versioncheck (jq) are not covered. Its rust-version is
+# 1.92.0 and Ubuntu's cargo is 1.93.1, but coreos/chunkah#191 (open) bumps
+# it to 1.97.1; Ubuntu's versioned cargo-1.97 and rust-1.97-clippy
+# packages are then the fallback, not added or tried here. Its e2e tests
+# (`just buildimg`, `just test`) need buildah, skopeo and privileged
+# containers, so they stay with its own CI.
 # ostree, image-builder and osbuild need more than a package list
 # (autotools, Go, Python), so they have none yet.
 "jmarrero-forge/composefs-rs" = ["cargo", "rustfmt", "rust-clippy", "pkg-config", "libssl-dev"]
 "jmarrero-forge/bcvk" = ["cargo", "rustfmt", "rust-clippy", "pkg-config", "libssl-dev"]
 "jmarrero-forge/rpm-ostree" = ["cargo", "rustfmt", "rust-clippy", "pkg-config", "libssl-dev"]
+"jmarrero-forge/chunkah" = ["cargo", "rustfmt", "rust-clippy", "pkg-config", "libssl-dev", "zlib1g-dev", "shellcheck"]
 "jmarrero-forge/bootc" = ["cargo", "rustfmt", "rust-clippy", "pkg-config", "libssl-dev", "libostree-dev", "libglib2.0-dev", "libzstd-dev"]
 
 # The window each broker model is given, which Vibe compacts at three

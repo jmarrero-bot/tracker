@@ -51,9 +51,9 @@ within pass.json's `wip` and the `claude` pool; a lane left off
 day it also plans the maintainer digest (`maintain`, agent-board's
 docs/pass.md, "Maintain"): one `research` run, reserving a fifth of the
 pool's allowance while it is due, that sorts the incoming pull requests
-of ostreedev/ostree and coreos/rpm-ostree into one comment on
-[tracker#117](https://github.com/jmarrero-forge/tracker/issues/117) and
-writes nothing upstream. `--apply` is passed
+of ostreedev/ostree, coreos/rpm-ostree and coreos/chunkah into one
+comment on [tracker#117](https://github.com/jmarrero-forge/tracker/issues/117)
+and writes nothing upstream. `--apply` is passed
 only while the variable `PASS_APPLY` is `enabled`, whether the pass is
 scheduled or started by hand (upstream lets a manual `apply=true`
 through without it), so unsetting `PASS_APPLY` stops every write and
@@ -146,9 +146,9 @@ recorded-incident replay.
 
 `ci-health.yml` is upstream's, retargeted: once a day it collects 30 days
 of the default-branch push and pull-request runs of ostreedev/ostree's
-`tests.yml`, `rust.yml` and `bootc.yaml` and coreos/rpm-ostree's `ci.yaml`
-with the job token, then renders the saved JSON into the run's summary
-and dated artifacts. It reads the upstreams' public Actions history only:
+`tests.yml`, `rust.yml` and `bootc.yaml`, coreos/rpm-ostree's `ci.yaml`
+and coreos/chunkah's `ci.yml` with the job token, then renders the saved
+JSON into the run's summary and dated artifacts. It reads the upstreams' public Actions history only:
 it checks out none of their code and writes nothing there, and an empty
 or incomplete population is reported as such, never as passing. The
 collector is the pass's agent-board pin, so it moves with

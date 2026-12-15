@@ -10,19 +10,21 @@
 # ones a fix may target.
 hosts = ["github.com"]
 # dispatch.toml's repositories. bootc-dev/* as upstream has it (its
-# decision D17), and composefs/composefs-rs, coreos/rpm-ostree and
+# decision D17), composefs/composefs-rs, coreos/rpm-ostree and
 # ostreedev/ostree, whose maintainer jmarrero is too
-# (jmarrero-forge/tracker#42): fix rounds on the bot's own pull requests
+# (jmarrero-forge/tracker#42), and coreos/chunkah, which he helps maintain
+# (jmarrero-forge/tracker#161): fix rounds on the bot's own pull requests
 # there, from its fork or the forge's midstream fork, whose `bot/**` heads
 # the pass follows with pr.headOwners (`bot/**` below says how apply bounds
-# the head repository). jmarrero reviews them upstream and signs off before they
-# merge; the bot adds no Signed-off-by, and pr.ownSpaceOnly leaves their
-# merge to him. A fix there may not edit `.github` or AGENTS.md (not listed
-# below). The midstream forks themselves are targets of midstream-fix.toml
-# instead, which keeps their pull requests drafts.
+# the head repository). jmarrero reviews them upstream and signs off before
+# they merge; the bot adds no Signed-off-by, and pr.ownSpaceOnly leaves
+# their merge to him, or, in chunkah, to its maintainers. A fix there may
+# not edit `.github` or AGENTS.md (not listed below). The midstream forks
+# themselves are targets of midstream-fix.toml instead, which keeps their
+# pull requests drafts.
 # Names, not a rule: the pass also reads this file (poll.yml's
 # `--fix-bounds`), and agent-board's reader at its pin refuses a rule.
-repos = ["jmarrero-forge/tracker", "jmarrero-forge/actions", "jmarrero-forge/agenthome", "jmarrero-forge/homegit", "bootc-dev/*", "composefs/composefs-rs", "coreos/rpm-ostree", "ostreedev/ostree"]
+repos = ["jmarrero-forge/tracker", "jmarrero-forge/actions", "jmarrero-forge/agenthome", "jmarrero-forge/homegit", "bootc-dev/*", "composefs/composefs-rs", "coreos/rpm-ostree", "ostreedev/ostree", "coreos/chunkah"]
 bases = ["main"]
 max_outputs = 3
 max_patch_bytes = 1048576

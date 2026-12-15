@@ -8,7 +8,7 @@
 # organization rule, so a fork given the topic is fixed only once it is
 # named here too.
 hosts = ["github.com"]
-repos = ["jmarrero-forge/bootc", "jmarrero-forge/composefs-rs", "jmarrero-forge/bcvk", "jmarrero-forge/rpm-ostree", "jmarrero-forge/ostree", "jmarrero-forge/image-builder", "jmarrero-forge/osbuild"]
+repos = ["jmarrero-forge/bootc", "jmarrero-forge/composefs-rs", "jmarrero-forge/bcvk", "jmarrero-forge/rpm-ostree", "jmarrero-forge/ostree", "jmarrero-forge/chunkah", "jmarrero-forge/image-builder", "jmarrero-forge/osbuild"]
 bases = ["main"]
 max_outputs = 3
 max_patch_bytes = 1048576
