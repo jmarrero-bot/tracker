@@ -146,9 +146,9 @@ recorded-incident replay.
 
 `ci-health.yml` is upstream's, retargeted: once a day it collects 30 days
 of the default-branch push and pull-request runs of ostreedev/ostree's
-`tests.yml`, `rust.yml` and `bootc.yaml` and coreos/rpm-ostree's `ci.yaml`
-with the job token, then renders the saved JSON into the run's summary
-and dated artifacts. It reads the upstreams' public Actions history only:
+`tests.yml`, `rust.yml` and `bootc.yaml`, coreos/rpm-ostree's `ci.yaml`
+and coreos/chunkah's `ci.yml` with the job token, then renders the saved
+JSON into the run's summary and dated artifacts. It reads the upstreams' public Actions history only:
 it checks out none of their code and writes nothing there, and an empty
 or incomplete population is reported as such, never as passing. The
 collector is the pass's agent-board pin, so it moves with

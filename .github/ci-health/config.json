@@ -3,7 +3,8 @@
     {"repository": "ostreedev/ostree", "workflow": "tests.yml"},
     {"repository": "ostreedev/ostree", "workflow": "rust.yml"},
     {"repository": "ostreedev/ostree", "workflow": "bootc.yaml"},
-    {"repository": "coreos/rpm-ostree", "workflow": "ci.yaml"}
+    {"repository": "coreos/rpm-ostree", "workflow": "ci.yaml"},
+    {"repository": "coreos/chunkah", "workflow": "ci.yml"}
   ],
   "index": {}
 }
