@@ -51,9 +51,9 @@ within pass.json's `wip` and the `claude` pool; a lane left off
 day it also plans the maintainer digest (`maintain`, agent-board's
 docs/pass.md, "Maintain"): one `research` run, reserving a fifth of the
 pool's allowance while it is due, that sorts the incoming pull requests
-of ostreedev/ostree and coreos/rpm-ostree into one comment on
-[tracker#117](https://github.com/jmarrero-forge/tracker/issues/117) and
-writes nothing upstream. `--apply` is passed
+of ostreedev/ostree, coreos/rpm-ostree and coreos/chunkah into one
+comment on [tracker#117](https://github.com/jmarrero-forge/tracker/issues/117)
+and writes nothing upstream. `--apply` is passed
 only while the variable `PASS_APPLY` is `enabled`, whether the pass is
 scheduled or started by hand (upstream lets a manual `apply=true`
 through without it), so unsetting `PASS_APPLY` stops every write and

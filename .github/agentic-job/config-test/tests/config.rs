@@ -1845,7 +1845,7 @@ fn the_pass_follows_our_repositories_only() {
     assert_eq!(
         pass["follow"],
         json!([org.clone(), "jmarrero-forge/actions", "jmarrero-forge/agenthome", "jmarrero-forge/homegit",
-               "bootc-dev/bootc", "composefs/composefs-rs", "coreos/rpm-ostree", "ostreedev/ostree"])
+               "bootc-dev/bootc", "composefs/composefs-rs", "coreos/rpm-ostree", "ostreedev/ostree", "coreos/chunkah"])
     );
     assert_eq!(
         pass["workRepositories"],
@@ -1866,18 +1866,19 @@ fn the_pass_follows_our_repositories_only() {
     for key in ["sessions", "mix"] {
         assert!(pass.get(key).is_none(), "{key}");
     }
-    // The daily maintainer digest (tracker#117) covers the two upstreams
-    // jmarrero named and nothing the pass would derive: `max` is their
-    // count, so no searched repository is added beside them.
+    // The daily maintainer digest (tracker#117) covers the upstreams
+    // jmarrero named (tracker#161 added chunkah) and nothing the pass would
+    // derive: `max` is their count, so no searched repository is added
+    // beside them.
     let maintain = &pass["maintain"];
     let include = &maintain["repos"]["include"];
-    assert_eq!(include, &json!(["ostreedev/ostree", "coreos/rpm-ostree"]));
+    assert_eq!(include, &json!(["ostreedev/ostree", "coreos/rpm-ostree", "coreos/chunkah"]));
     assert_eq!(maintain["repos"]["max"], json!(include.as_array().expect("include").len()));
     assert_eq!(maintain["share"], json!(0.2));
     assert_eq!(maintain["digest"], json!({"repository": "jmarrero-forge/tracker", "issue": 117}));
-    // Both digest upstreams' midstream forks reach the holds' proposals.
+    // Every digest upstream's midstream fork reaches the holds' proposals.
     let proposals = pass["holds"]["proposals"]["repositories"].as_array().expect("proposals");
-    for repo in ["jmarrero-forge/ostree", "jmarrero-forge/rpm-ostree"] {
+    for repo in ["jmarrero-forge/ostree", "jmarrero-forge/rpm-ostree", "jmarrero-forge/chunkah"] {
         assert!(proposals.contains(&json!(repo)), "{repo}");
     }
     let poll = read("../workflows/poll.yml");
