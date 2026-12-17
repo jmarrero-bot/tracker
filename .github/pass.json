@@ -1,6 +1,7 @@
 {
   "operator": "jmarrero",
   "bot": "jmarrero-bot",
+  "generatedBy": "Generated-by: https://github.com/jmarrero-bot#llms",
   "dispatchRepo": "jmarrero-forge/tracker",
   "dispatchWorkflow": "dispatch.yml",
   "dispatchRef": "main",
