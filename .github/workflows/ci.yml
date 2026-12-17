@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: cgwalters-forge/agentic-job
-          ref: 740ff7ff4dcef59dcb0619eb14d0e357c3193f62 # v0.6.15, as dispatch.yml's wrapper
+          ref: 597ef5d517f7141584dad949e29ca3b35b82b212 # v0.6.24, as dispatch.yml's wrapper
           path: _dispatch-policy
           persist-credentials: false
       - name: Install the pinned policy binary by verified source digest

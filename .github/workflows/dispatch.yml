@@ -24,7 +24,7 @@
 # particular to its item. The wrapper adds its own line on top, which says
 # what the kind may hand back.
 # Both calls pin our wrapper at one commit, the one jmarrero's broker
-# admits (agentic-job v0.6.15, whose policy reads the bounds' organization
+# admits (agentic-job v0.6.24, whose policy reads the bounds' organization
 # rules). Review is a separate call: its wrapper owns REVIEW_POOLS, base
 # policy/config and checked submission.
 name: dispatch
@@ -86,7 +86,7 @@ permissions: {}
 # The agent-board commit that resolves the pool, a revision reviewed here
 # like the pass's in poll.yml, never agent-board's moving branch.
 env:
-  AGENT_BOARD_REV: e6146f344b8e71cbf8967c2ea95ccd299fc09043
+  AGENT_BOARD_REV: 5f1e5fa208d7d07e1402b50eb4c56fad9364b5a8
 concurrency:
   group: dispatch-${{ inputs.kind }}-${{ inputs.repo }}-${{ inputs.item }}
   cancel-in-progress: false
@@ -238,7 +238,7 @@ jobs:
     needs: review-gate
     if: ${{ inputs.kind == 'review' }}
     # The same wrapper commit as the run job's, the one our broker admits.
-    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@cb9a5e2183e0a33612af916507dd864e7a464154 # main, agentic-job v0.6.15 (actions#4)
+    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@98bdcfe413c491a142c83378797b5d7cab4afa5c # main, agentic-job v0.6.24 (actions#5)
     permissions:
       contents: read
       issues: write
@@ -561,7 +561,7 @@ jobs:
   run:
     needs: profile
     if: ${{ inputs.kind != 'review' }}
-    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@cb9a5e2183e0a33612af916507dd864e7a464154 # main, agentic-job v0.6.15 (actions#4)
+    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@98bdcfe413c491a142c83378797b5d7cab4afa5c # main, agentic-job v0.6.24 (actions#5)
     # The most any job of the wrapper has: its agent job takes the reads and
     # the identity token, its policy and apply calls the comment writes.
     permissions:
