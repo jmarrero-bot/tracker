@@ -4,6 +4,8 @@
   "dispatchRepo": "jmarrero-forge/tracker",
   "dispatchWorkflow": "dispatch.yml",
   "dispatchRef": "main",
+  "trackingRepo": "jmarrero-forge/tracker",
+  "fixBounds": ["agentic-job/fix.toml", "agentic-job/midstream-fix.toml"],
   "follow": [
     {"org": "jmarrero-forge", "forks": true},
     "jmarrero-forge/actions",
@@ -32,6 +34,7 @@
   "requestShare": 60,
   "reserveOperator": true,
   "state": ".state/pass.json",
+  "reuseGraphqlItems": true,
   "bodyPlans": true,
   "readFreeHolds": true,
   "triage": true, "sweep": {"weekday": "Monday", "hourUtc": 13}, "overlap": {"staleDraftHours": 4}, "triageFollowUpDays": 1, "assignHolds": true, "notifications": true, "fixPlans": true, "authored": 3, "reserveScheduling": true, "operatorAsk": {"text":"For our own infrastructure, ask the operator only about big-picture architecture, plus posture: upstream posting, midstream promotion, credentials, broker policy, rulesets and bypasses, spending caps, security disclosure, and changes to which repositories agents may target (target bounds). For everything else, take the recommended option and record why. Mechanical follow-through (rebasing, re-running CI, fixing conflicts or refreshing a stale branch) is work, not a decision: plan it as an implement job; a rebase keeps existing Signed-off-by trailers and adds none. Only a real decision goes to the operator.","domains":["architecture","upstream","promotion","credentials","broker","ruleset","budget","security","bounds"],"harness":{"repositories":["jmarrero-forge/tracker","jmarrero-forge/actions","jmarrero-forge/agenthome","jmarrero-forge/homegit","jmarrero-forge/.github","jmarrero/atomic-setup"],"excludedLabels":["operator-action","decision","question","review-draft"],"foreignTargetLabelPrefix":"target:","replanText":"The board pass asks a triage run to plan this issue again: it is our own infrastructure, not an operator decision."}}, "midstream": {"owner": "jmarrero-forge", "topic": "bot-midstream"}, "triageClose": true, "replanInvalid": true, "replanAfterDays": 7, "idleReplan": true, "researchPlans": true,
@@ -57,11 +60,12 @@
   "promote": {
     "onApproval": true,
     "publish": true,
+    "botAuthorEmails": ["agentic-job@users.noreply.github.com"],
     "signoff": {"name": "Joseph Marrero Corchado", "email": "jmarrero@redhat.com"},
     "policyRepository": "jmarrero-forge/tracker",
     "policyPath": "upstream-policy"
   },
-  "pr": {"actionFirst": true, "staleDays": 0, "unstall": true, "ownSpaceOnly": true,
+  "pr": {"stopLapses": 10, "landableFirst": true, "actionFirst": true, "staleDays": 0, "unstall": true, "ownSpaceOnly": true,
     "operatorPaths": [".github/agentic-job/dispatch.toml", ".github/agentic-job/midstream.toml", ".github/agentic-job/midstream-fix.toml", ".github/agentic-job/fix.toml", ".github/agentic-job/comment.toml", ".github/agentic-job/session.toml",
       ".github/pass.json#/triage", ".github/pass.json#/notifications", ".github/pass.json#/fixPlans", ".github/pass.json#/assignHolds", ".github/pass.json#/authored",
       ".github/pass.json#/bodyPlans", ".github/pass.json#/idleReplan", ".github/pass.json#/researchPlans", ".github/pass.json#/triageClose", ".github/pass.json#/triageFollowUpDays",
@@ -72,6 +76,7 @@
 "noMerge": [{"org": "jmarrero-forge", "forks": true}],
     "reviewWorkflow": "review.yml",
     "checkReruns": true,
+    "stopReasons": true,
     "ownerBranches": true,
     "fixPools": ["claude"],
     "mergeAuthors": ["dependabot[bot]"],

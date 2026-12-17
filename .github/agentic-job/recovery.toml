@@ -19,8 +19,8 @@ hosts = ["github.com"]
 repos = ["jmarrero-forge/tracker", "jmarrero-forge/actions", "jmarrero-forge/agenthome", "jmarrero-forge/homegit", { org = "jmarrero-forge", forks = true, topics = ["bot-midstream"], properties = { origin = "fork" } }]
 bases = ["main"]
 max_outputs = 3
-max_patch_bytes = 1048576
-max_patch_files = 50
+max_patch_bytes = 10485760
+max_patch_files = 10000
 
 [github.outputs]
 add_comment = { max = 1 }
