@@ -23,7 +23,7 @@ concurrency:
 # our fork's CI builds, whose artifacts expire, so the collector moves with
 # the pass. The report step checks the collector against this same pin.
 env:
-  AGENT_BOARD_REV: e6146f344b8e71cbf8967c2ea95ccd299fc09043
+  AGENT_BOARD_REV: 5f1e5fa208d7d07e1402b50eb4c56fad9364b5a8
 
 jobs:
   collect:

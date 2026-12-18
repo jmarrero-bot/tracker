@@ -11,8 +11,8 @@ hosts = ["github.com"]
 repos = ["jmarrero-forge/bootc", "jmarrero-forge/composefs-rs", "jmarrero-forge/bcvk", "jmarrero-forge/rpm-ostree", "jmarrero-forge/ostree", "jmarrero-forge/chunkah", "jmarrero-forge/image-builder", "jmarrero-forge/osbuild"]
 bases = ["main"]
 max_outputs = 3
-max_patch_bytes = 1048576
-max_patch_files = 50
+max_patch_bytes = 10485760
+max_patch_files = 10000
 # A misled run must not change the caller's execution destinations.
 protected = [".github/agentic-job/runner-profiles.json"]
 
@@ -22,14 +22,30 @@ own-branch-repos = ["jmarrero-forge/*"]
 # The branches and replacement as fix.toml's, whose comment says what each
 # glob is for and how apply bounds the head repository: `bot/**` holds the
 # staged pull requests within these forks (#710). `own_author` as fix.toml's.
-push_to_pull_request_branch = { max = 1, branches = ["dispatch/**", "bot/**", "release-train/**"], replacement_max_commits = 5, own_author = "jmarrero-bot" }
+push_to_pull_request_branch = { max = 1, branches = ["dispatch/**", "bot/**", "release-train/**"], replacement_max_commits = 50, own_author = "jmarrero-bot" }
 add_comment = { max = 1 }
 noop = { max = 1 }
 missing_tool = { max = 1 }
 missing_data = { max = 1 }
 
-# The same repository-scoped workflow admission as midstream.toml, none
-# yet; no protected filenames or other midstream repositories are exempted.
+# jmarrero's decision (2026-12-16, tracker#165 and #167): the forge's
+# midstream forks may take changes to the protected filenames (fix.toml's
+# list), without the stale-approval ruleset tracker#41 asked for: the
+# forks run no Actions, and his approval before promote.yml is the review.
+# `.github` stays protected here: apply refuses every push with `.github`
+# exempted to a head outside the bot's fork, which would break fixes on
+# branches of the forks themselves (upstream's note). midstream.toml, for
+# new pull requests, exempts it too.
 [unprotected_files]
-repos = []
-dot_folders = [".github"]
+repos = ["jmarrero-forge/bootc", "jmarrero-forge/composefs-rs", "jmarrero-forge/bcvk", "jmarrero-forge/rpm-ostree", "jmarrero-forge/ostree", "jmarrero-forge/chunkah", "jmarrero-forge/image-builder", "jmarrero-forge/osbuild"]
+files = ["AGENTS.md", "README.md", "package.json", "bun.lockb",
+  "bunfig.toml", "deno.json", "deno.jsonc", "deno.lock", "global.json",
+  "NuGet.Config", "Directory.Packages.props", "mix.exs", "mix.lock",
+  "go.mod", "go.sum", "stack.yaml", "stack.yaml.lock", "pom.xml",
+  "build.gradle", "build.gradle.kts", "settings.gradle",
+  "settings.gradle.kts", "gradle.properties", "package-lock.json",
+  "yarn.lock", "pnpm-lock.yaml", "npm-shrinkwrap.json", "requirements.txt",
+  "Pipfile", "Pipfile.lock", "pyproject.toml", "setup.py", "setup.cfg",
+  "Gemfile", "Gemfile.lock", "uv.lock", "CODEOWNERS", "DESIGN.md",
+  "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CLAUDE.md"]
+dot_folders = []

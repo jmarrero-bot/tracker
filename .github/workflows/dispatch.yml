@@ -24,10 +24,9 @@
 # particular to its item. The wrapper adds its own line on top, which says
 # what the kind may hand back.
 # Both calls pin our wrapper at one commit, the one jmarrero's broker
-# admits (agentic-job v0.6.15, whose policy reads the bounds' organization
-# rules); upstream pins its review call at an older wrapper. Review is a
-# separate call: its wrapper owns REVIEW_POOLS, base policy/config and
-# checked submission.
+# admits (agentic-job v0.6.24, whose policy reads the bounds' organization
+# rules). Review is a separate call: its wrapper owns REVIEW_POOLS, base
+# policy/config and checked submission.
 name: dispatch
 run-name: ${{ inputs.kind }} ${{ inputs.repo }}#${{ inputs.item }}${{ inputs.kind == 'review' && format(' {0} ({1})', inputs.head, inputs.pool) || (inputs.pool && format(' ({0})', inputs.pool) || '') }}${{ inputs.kind != 'review' && inputs.config == 'acp-experiment' && ' [acp-experiment]' || '' }}
 
@@ -55,6 +54,10 @@ on:
         type: choice
         options: [implement, triage, research, session, review, fix]
         required: true
+      base:
+        description: "Implement only: optional dispatch/ branch in the target repository, subject to the bounds; empty uses main"
+        type: string
+        default: ''
       head:
         description: "Review only: required exact lowercase 40-hex expected PR head"
         type: string
@@ -83,7 +86,7 @@ permissions: {}
 # The agent-board commit that resolves the pool, a revision reviewed here
 # like the pass's in poll.yml, never agent-board's moving branch.
 env:
-  AGENT_BOARD_REV: e6146f344b8e71cbf8967c2ea95ccd299fc09043
+  AGENT_BOARD_REV: 5f1e5fa208d7d07e1402b50eb4c56fad9364b5a8
 concurrency:
   group: dispatch-${{ inputs.kind }}-${{ inputs.repo }}-${{ inputs.item }}
   cancel-in-progress: false
@@ -219,6 +222,7 @@ jobs:
           EFFORT: ${{ inputs.effort }}
           CONFIG: ${{ inputs.config }}
           ISSUE_REPO: ${{ inputs.issue_repo }}
+          HAS_BASE: ${{ inputs.base != '' }}
         run: |
           node -e '
           if (process.env.ACTIVATION !== "enabled") throw Error("ordinary reviews are disabled");
@@ -226,13 +230,15 @@ jobs:
           if (process.env.EFFORT || process.env.CONFIG !== "hosted") throw Error("review configuration belongs to REVIEW_POOLS");
           // Prevent foreign issue context from being silently attributed to the reviewed PR.
           if (process.env.ISSUE_REPO) throw Error("issue_repo is not for review or fix");
+          // Do not silently review a different base than the dispatcher requested.
+          if (process.env.HAS_BASE === "true") throw Error("base requires kind implement");
           '
 
   review:
     needs: review-gate
     if: ${{ inputs.kind == 'review' }}
     # The same wrapper commit as the run job's, the one our broker admits.
-    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@cb9a5e2183e0a33612af916507dd864e7a464154 # main, agentic-job v0.6.15 (actions#4)
+    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@98bdcfe413c491a142c83378797b5d7cab4afa5c # main, agentic-job v0.6.24 (actions#5)
     permissions:
       contents: read
       issues: write
@@ -259,6 +265,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       task: ${{ steps.compose.outputs.task }}
       agent: ${{ steps.pool.outputs.agent }}
@@ -268,7 +275,30 @@ jobs:
       config: ${{ steps.config.outputs.config }}
       allow: ${{ steps.bounds.outputs.allow }}
       fix-allow: ${{ steps.bounds.outputs.fix-allow }}
+      fix-comment: ${{ steps.fix-comment.outputs.enabled }}
     steps:
+      # Reject PRs before starting an issue-only wrapper run. Only triage
+      # without a source-repo override can select PR recovery bounds.
+      - name: Read whether the item is a pull request
+        id: item
+        if: inputs.kind == 'research' || inputs.kind == 'triage'
+        timeout-minutes: 1
+        env:
+          REPO: ${{ inputs.issue_repo || inputs.repo }}
+          ISSUE_REPO: ${{ inputs.issue_repo }}
+          KIND: ${{ inputs.kind }}
+          ITEM: ${{ inputs.item }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::${KIND} dispatch: ${REPO}#${ITEM} $1" >&2; exit 1; }
+          [[ $ITEM =~ ^[1-9][0-9]*$ ]] || fail 'is not a positive issue number'
+          result=$(gh api "repos/${REPO}/issues/${ITEM}" --jq '"\(.number) \(.pull_request != null)"') || fail 'cannot verify item type'
+          read -r number pull <<< "$result"
+          [[ $number == "$ITEM" && ($pull == true || $pull == false) ]] || fail 'cannot verify item type'
+          if [[ $pull == true && ($KIND == research || -n $ISSUE_REPO) ]]; then
+            fail 'is a pull request; this dispatch requires an issue'
+          fi
+          echo "pull=${pull}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -276,6 +306,8 @@ jobs:
             .github/agentic-job/profiles
             .github/agentic-job/pools.json
             .github/agentic-job/midstream.toml
+            .github/agentic-job/fix.toml
+            .github/agentic-job/midstream-fix.toml
             .github/agent-board-install
             Justfile
       # A GitHub release outage must not stop the job: build the same just
@@ -350,36 +382,35 @@ jobs:
         env:
           REPO: ${{ inputs.repo }}
           GH_TOKEN: ${{ github.token }}
+          # A dispatch naming another fork or profile must not borrow the
+          # tracker issue-source grant. Omitting issue_repo keeps it off.
+          STAGED_ISSUE: ${{ inputs.kind == 'implement' && inputs.repo == 'cgwalters-forge/rhel-bootc-examples' && inputs.issue_repo == 'cgwalters-forge/tracker' }}
         run: |
           target=$(gh api "repos/${REPO}")
           TARGET=$target python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, tomllib
+          import json, os, re, subprocess, tomllib
           rules = tomllib.load(open('.github/agentic-job/midstream.toml', 'rb'))['repos']
           target = json.loads(os.environ['TARGET'])
           if target['full_name'].lower() != os.environ['REPO'].lower():
               raise SystemExit(f"metadata names {target['full_name']}, not {os.environ['REPO']}")
           midstream = any(target['owner']['login'].lower() == rule['org'].lower() and target['fork'] is rule['forks']
                           and set(rule['topics']) <= set(target['topics']) for rule in rules)
+          if os.environ.get('STAGED_ISSUE') == 'true':
+              # The pilot's exact-name bounds do not check the live fork rule.
+              # Refuse rather than retain the grant if the target leaves it.
+              if not (midstream and target['owner']['type'] == 'Organization'
+                      and target['archived'] is False and target['private'] is False
+                      and re.fullmatch(r'[\w][\w.-]*/[\w][\w.-]*', (target.get('parent') or {}).get('full_name', ''), re.ASCII)):
+                  raise SystemExit('staged issue target is not an active public midstream fork')
+              properties = json.loads(subprocess.check_output(
+                  ['gh', 'api', f"repos/{os.environ['REPO']}/properties/values"], timeout=20))
+              if not isinstance(properties, list) or not any(p['property_name'] == 'origin' and p['value'] == 'fork' for p in properties):
+                  raise SystemExit('staged issue target lacks origin=fork')
+              print('staged-issue=true')
           print(f'midstream={str(midstream).lower()}')
           PY
-      # A triage whose item is a pull request of the target is agent-board's
-      # PR recovery (pass.json's pr.agentRecovery): it gets recovery.toml,
-      # which may close that repository's pull requests and file an issue
-      # there. Any other triage has an issue as its item and keeps
-      # comment.toml. A failed or moved lookup stops the run.
-      - name: Read whether the item is a pull request
-        id: item
-        if: inputs.kind == 'triage' && inputs.issue_repo == ''
-        env:
-          REPO: ${{ inputs.repo }}
-          ITEM: ${{ inputs.item }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [[ $ITEM =~ ^[1-9][0-9]*$ ]] || { echo "::error::item '${ITEM}' is not a number"; exit 1; }
-          read -r number pull < <(gh api "repos/${REPO}/issues/${ITEM}" --jq '"\(.number) \(.pull_request != null)"') || true
-          [[ $number == "$ITEM" && ($pull == true || $pull == false) ]] ||
-            { echo "::error::no issue or pull request ${REPO}#${ITEM}"; exit 1; }
-          echo "pull=${pull}" >> "$GITHUB_OUTPUT"
+      # PR recovery (pass.json's pr.agentRecovery) gets recovery.toml, which
+      # may close the target repository's PRs and file an issue there.
       - name: Resolve the bounds
         id: bounds
         env:
@@ -399,12 +430,104 @@ jobs:
           fix=$dir/fix.toml
           [[ $MIDSTREAM == true ]] && fix=$dir/midstream-fix.toml
           printf 'allow=%s\nfix-allow=%s\n' "$allow" "$fix" >> "$GITHUB_OUTPUT"
+          if [[ $KIND == fix ]]; then
+            python3 - "$fix" <<'PY' >> "$GITHUB_OUTPUT"
+          import sys, tomllib
+          try:
+              with open(sys.argv[1], 'rb') as f:
+                  repos = tomllib.load(f).get('repos')
+              if isinstance(repos, list) and any(isinstance(entry, dict) for entry in repos):
+                  print('fix-repo-rules=true')
+          except (OSError, ValueError):
+              pass  # Unreadable bounds cannot opt in to comments.
+          PY
+          fi
+      # Only rule-bearing bounds need the wrapper's evaluator. Failure to
+      # obtain it does not affect the wrapper's independent push decision.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: fix-policy-source
+        if: steps.bounds.outputs.fix-repo-rules == 'true' && startsWith(inputs.repo, 'jmarrero-forge/')
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          repository: cgwalters-forge/agentic-job
+          ref: 597ef5d517f7141584dad949e29ca3b35b82b212 # same v0.6.24 as CI and the run wrapper
+          path: _dispatch-policy
+          persist-credentials: false
+      - name: Install the pinned fix comment evaluator
+        id: fix-policy
+        if: steps.fix-policy-source.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_REPOSITORY: cgwalters-forge/agentic-job
+          # Select the tagged release verifier, still bound to the checkout SHA.
+          WORKFLOW_IDENTITY: '{"workflow_ref":"cgwalters-forge/agentic-job/.github/workflows/policy.yml@refs/tags/v0.6.24"}'
+        run: |
+          WORKFLOW_SHA=$(git -C _dispatch-policy rev-parse HEAD)
+          export WORKFLOW_SHA
+          timeout --kill-after=5s 90s bash _dispatch-policy/secure-host/binary.sh get --out "$RUNNER_TEMP/fix-comment-policy-bin"
+      # Comment publication is internal to jmarrero-forge, not the push
+      # allowlist (in particular, D17 keeps bootc-dev fixes push-only).
+      # The policy's own_author exception is not an author check for listed repos.
+      - name: Resolve the fix comment opt-in
+        id: fix-comment
+        if: inputs.kind == 'fix'
+        env:
+          REPO: ${{ inputs.repo }}
+          ITEM: ${{ inputs.item }}
+          FIX_ALLOW: ${{ steps.bounds.outputs.fix-allow }}
+          POLICY_BIN: ${{ steps.fix-policy.outcome == 'success' && format('{0}/fix-comment-policy-bin/agentic-job', runner.temp) || '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re, subprocess, tomllib
+
+          BOT_ID = 333156278  # jmarrero-bot; account ID, not a reusable login.
+
+          def enabled():
+              repo, item = os.environ['REPO'].lower(), os.environ['ITEM']
+              if not re.fullmatch(r'jmarrero-forge/[a-z0-9_.-]+', repo) or not re.fullmatch(r'[1-9][0-9]{0,9}', item):
+                  return False
+              try:
+                  allow, evaluator = os.environ['FIX_ALLOW'], os.environ['POLICY_BIN']
+                  with open(allow, 'rb') as f:
+                      bounds = tomllib.load(f)
+                  cap = bounds['github']['outputs'].get('add_comment', {}).get('max')
+                  repos = bounds['repos']
+                  if type(cap) is not int or cap != 1 or not isinstance(repos, list):
+                      return False
+                  if all(isinstance(entry, str) for entry in repos):
+                      # Legacy globs are push-only; only exact names opt in.
+                      if repo not in {entry.lower() for entry in repos}:
+                          return False
+                  elif evaluator:
+                      # Validate the whole rule list, even for an exact entry.
+                      # No PR author or push request can supply membership via
+                      # own_author. Both fix files admit main for analysis.
+                      subprocess.run([evaluator, 'policy', '--allow', allow, '--repo', repo,
+                                      '--clone-url', f'https://github.com/{repo}', '--base', 'main', '--kind', 'analysis',
+                                      '--outputs', 'add_comment', '--max-outputs', '1'], check=True, timeout=20,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                  else:
+                      return False
+                  pull = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/pulls/{item}'], timeout=10))
+                  return (str(pull['number']) == item and pull['state'] == 'open'
+                          and pull['base']['repo']['full_name'].lower() == repo
+                          and pull['user']['id'] == BOT_ID)
+              except (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError, AttributeError):
+                  # Missing or invalid metadata removes comment authority, not push authority.
+                  return False
+
+          print(f'enabled={str(enabled()).lower()}')
+          PY
       - name: Put the profile before the task
         id: compose
         env:
           KIND: ${{ inputs.kind }}
           TASK: ${{ inputs.task }}
           SKILLED: ${{ steps.pool.outputs.skilled }}
+          PULL: ${{ inputs.issue_repo == '' && steps.item.outputs.pull || '' }}
         run: |
           profile=".github/agentic-job/profiles/${KIND}.md"
           [[ "$KIND" =~ ^[a-z]+$ && -s "$profile" ]] ||
@@ -418,6 +541,14 @@ jobs:
           if [[ "$SKILLED" != true && -s "${profile%.md}-full.md" ]]; then
             profile="${profile%.md}-full.md"
           fi
+          # The legacy task asks for child writes that fixed-item check refuses.
+          # Match the entire recorded input, and only on a confirmed issue in repo.
+          # This changes prompt text, not the fixed target or output policy.
+          legacy='Epic with no startable child while pools are under pace: read the epic and its children, decide the next one or two slices that need no operator decision, and post fenced implement plans for them (one per comment, on the child issues; file a child issue first if none fits). Prefer slices that unblock the most.'
+          if [[ "$KIND" == triage && "$PULL" == false && "$TASK" == "$legacy" ]]; then
+            TASK='Epic with no startable child while pools are under pace: read the epic, its children and their comments as data. Prefer one or two slices that unblock the most without an operator decision.
+          Hand back exactly one comment on the fixed epic with one agent-board-epic-plan block (see agent-board docs/epic-plans.md) for the existing epics controller to apply. Use create_sub_issue with plan only for genuinely new work. Name any existing child that needs a plan in the epic comment so the controller can route it through ordinary child-scoped triage. If no action is needed in the block, use an empty actions list and explain why in the comment. Do not post child comments, create issues directly, duplicate children, or use post_job_plan.'
+          fi
           # A delimiter neither text can contain.
           delimiter="task-$(openssl rand -hex 16)"
           {
@@ -430,7 +561,7 @@ jobs:
   run:
     needs: profile
     if: ${{ inputs.kind != 'review' }}
-    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@cb9a5e2183e0a33612af916507dd864e7a464154 # main, agentic-job v0.6.15 (actions#4)
+    uses: jmarrero-forge/actions/.github/workflows/cgwalters-agentic-job.yml@98bdcfe413c491a142c83378797b5d7cab4afa5c # main, agentic-job v0.6.24 (actions#5)
     # The most any job of the wrapper has: its agent job takes the reads and
     # the identity token, its policy and apply calls the comment writes.
     permissions:
@@ -448,6 +579,7 @@ jobs:
       # the wrapper uses it only for issue context, reporting and closing links.
       item-repo: ${{ inputs.issue_repo }}
       kind: ${{ inputs.kind }}
+      base: ${{ inputs.base }}
       agent: ${{ needs.profile.outputs.agent }}
       model: ${{ needs.profile.outputs.model }}
       budget: ${{ needs.profile.outputs.budget || '500' }}
@@ -468,6 +600,7 @@ jobs:
       # (actions#276); every other triage keeps the wrapper's comment-only set.
       triage-outputs-from-allow: ${{ needs.profile.outputs.allow == '.github/agentic-job/recovery.toml' }}
       fix-allow: ${{ needs.profile.outputs.fix-allow }}
+      fix-comment: ${{ needs.profile.outputs.fix-comment == 'true' }}
     # The bot's token, an organization secret, named and never inherited.
     # The wrapper hands it to apply, in the environment above, and to the
     # status comment on an item of another repository; to nothing else.
